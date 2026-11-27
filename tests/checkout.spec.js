@@ -265,4 +265,31 @@ test.describe('CartLite Checkout E2E Suite', () => {
     await expect(checkout.historyCount).toHaveText('0');
     await expect(checkout.historyEmpty).toBeVisible();
   });
+
+  test('7. Top search bar filters catalog items while preserving cart selections', async ({ page }) => {
+    await expect(checkout.searchResultsCount).toHaveText('6 items');
+
+    // Filter by product name
+    await checkout.searchInput.fill('Walnut');
+    await expect(checkout.searchResultsCount).toHaveText('1 of 6 items');
+    await expect(page.getByTestId('product-wrist-rest')).toBeVisible();
+    await expect(page.getByTestId('product-keycap-set')).toHaveCount(0);
+
+    // Add filtered item to cart
+    await checkout.addProduct('wrist-rest');
+    await expect(checkout.cartCount).toHaveText('1');
+
+    // Non-matching query displays empty-search state
+    await checkout.searchInput.fill('nonexistent-xyz');
+    await expect(checkout.searchResultsCount).toHaveText('0 of 6 items');
+    await expect(checkout.searchEmptyMessage).toBeVisible();
+
+    // Clearing search restores all 6 items and preserves cart selection
+    await checkout.clearSearchButton.click();
+    await expect(checkout.searchInput).toHaveValue('');
+    await expect(checkout.searchResultsCount).toHaveText('6 items');
+    await expect(page.getByTestId('product-keycap-set')).toBeVisible();
+    await expect(checkout.cartCount).toHaveText('1');
+    await expect(checkout.qtyInput('wrist-rest')).toHaveValue('1');
+  });
 });

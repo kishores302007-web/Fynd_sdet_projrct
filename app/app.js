@@ -102,6 +102,7 @@
   const state = {
     cart: {}, // { [productId]: number }
     savedForLater: {}, // { [productId]: boolean }
+    searchQuery: '',
     isSubmitted: false,
     validationMessage: '',
     lastOrder: null,
@@ -110,6 +111,9 @@
 
   const dom = {
     catalogList: document.getElementById('catalog-list'),
+    searchInput: document.getElementById('catalog-search'),
+    clearSearchBtn: document.getElementById('clear-search-btn'),
+    searchResultsCount: document.getElementById('search-results-count'),
     emptyCartBanner: document.getElementById('empty-cart-banner'),
     cartCount: document.getElementById('cart-count'),
     historyCount: document.getElementById('history-count'),
@@ -210,10 +214,45 @@
     return quantity <= 1 ? TRASH_ICON_SVG : '&minus;';
   }
 
+  function getFilteredProducts() {
+    const query = state.searchQuery.trim().toLowerCase();
+    if (!query) {
+      return PRODUCTS;
+    }
+    return PRODUCTS.filter((product) => {
+      const haystack = `${product.name} ${product.description} ${product.category} ${product.variant}`.toLowerCase();
+      return haystack.includes(query);
+    });
+  }
+
   function renderCatalog() {
     const disabledAttr = state.isSubmitted ? 'disabled' : '';
+    const filteredProducts = getFilteredProducts();
+    const hasQuery = state.searchQuery.trim().length > 0;
 
-    dom.catalogList.innerHTML = PRODUCTS.map((product) => {
+    dom.clearSearchBtn.hidden = !hasQuery;
+    dom.searchResultsCount.textContent = hasQuery
+      ? `${filteredProducts.length} of ${PRODUCTS.length} items`
+      : `${PRODUCTS.length} items`;
+
+    if (filteredProducts.length === 0) {
+      dom.catalogList.innerHTML = `
+        <div class="search-empty-state" data-testid="search-empty-message">
+          <p>No items match "<strong>${escapeHtml(state.searchQuery.trim())}</strong>".</p>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-action="clear-search"
+            data-testid="search-reset-btn"
+          >
+            Clear search
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    dom.catalogList.innerHTML = filteredProducts.map((product) => {
       const qty = state.cart[product.id] || 0;
       const isSelected = qty > 0;
       const isSaved = Boolean(state.savedForLater[product.id]);
@@ -609,11 +648,19 @@
     renderSummary();
   }
 
+  function clearSearch() {
+    state.searchQuery = '';
+    dom.searchInput.value = '';
+    renderCatalog();
+  }
+
   function resetOrder() {
     state.cart = {};
     state.savedForLater = {};
+    state.searchQuery = '';
     state.isSubmitted = false;
     state.lastOrder = null;
+    dom.searchInput.value = '';
     dom.customerNameInput.value = '';
     dom.customerEmailInput.value = '';
     clearValidation();
@@ -675,10 +722,18 @@
 
   function handleItemActionClick(event) {
     const btn = event.target.closest('button[data-action]');
-    if (!btn || state.isSubmitted) {
+    if (!btn) {
       return;
     }
     const { action, productId } = btn.dataset;
+    if (action === 'clear-search') {
+      clearSearch();
+      dom.searchInput.focus();
+      return;
+    }
+    if (state.isSubmitted) {
+      return;
+    }
     const current = state.cart[productId] || 0;
 
     if (action === 'add') {
@@ -799,6 +854,16 @@
     saveOrderHistory([]);
     renderHistory();
   }
+
+  dom.searchInput.addEventListener('input', () => {
+    state.searchQuery = dom.searchInput.value;
+    renderCatalog();
+  });
+
+  dom.clearSearchBtn.addEventListener('click', () => {
+    clearSearch();
+    dom.searchInput.focus();
+  });
 
   dom.openCartBtn.addEventListener('click', openDrawer);
   dom.closeCartBtn.addEventListener('click', closeDrawer);

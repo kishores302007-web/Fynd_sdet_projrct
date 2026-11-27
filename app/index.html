@@ -86,8 +86,48 @@
       <section class="card" aria-labelledby="catalog-heading">
         <div class="card-header">
           <h2 id="catalog-heading" class="card-title">Shopping Items</h2>
-          <span class="card-badge">Select items, then click Cart icon to checkout</span>
+          <span id="search-results-count" class="card-badge" data-testid="search-results-count">6 items</span>
         </div>
+
+        <div class="catalog-search-wrap">
+          <label for="catalog-search" class="sr-only">Search shopping items</label>
+          <div class="catalog-search-box">
+            <svg
+              class="search-icon"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="catalog-search"
+              type="search"
+              class="catalog-search-input"
+              placeholder="Search items by name, category, or keyword..."
+              autocomplete="off"
+              data-testid="search-input"
+            />
+            <button
+              type="button"
+              id="clear-search-btn"
+              class="search-clear-btn"
+              data-testid="clear-search-btn"
+              aria-label="Clear search"
+              hidden
+            >
+              &times;
+            </button>
+          </div>
+        </div>
+
         <div id="empty-cart-banner" class="empty-cart-banner" data-testid="empty-cart-message">
           No items in your order yet — click <strong>Add to Cart</strong> on any item below.
         </div>

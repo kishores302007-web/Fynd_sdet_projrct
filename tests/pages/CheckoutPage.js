@@ -5,6 +5,10 @@ class CheckoutPage {
   constructor(page) {
     this.page = page;
     this.cartCount = page.getByTestId('cart-count');
+    this.searchInput = page.getByTestId('search-input');
+    this.clearSearchButton = page.getByTestId('clear-search-btn');
+    this.searchResultsCount = page.getByTestId('search-results-count');
+    this.searchEmptyMessage = page.getByTestId('search-empty-message');
     this.historyCount = page.getByTestId('history-count');
     this.openHistoryButton = page.getByTestId('open-history-btn');
     this.closeHistoryButton = page.getByTestId('close-history-btn');
