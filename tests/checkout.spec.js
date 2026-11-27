@@ -279,6 +279,20 @@ test.describe('CartLite Checkout E2E Suite', () => {
     await checkout.addProduct('wrist-rest');
     await expect(checkout.cartCount).toHaveText('1');
 
+    // Multi-word and punctuation-insensitive matching ("usb cable" / "usbc" -> Braided USB-C Cable)
+    await checkout.searchInput.fill('usb cable');
+    await expect(checkout.searchResultsCount).toHaveText('1 of 6 items');
+    await expect(page.getByTestId('product-usbc-cable')).toBeVisible();
+
+    await checkout.searchInput.fill('usbc');
+    await expect(checkout.searchResultsCount).toHaveText('1 of 6 items');
+    await expect(page.getByTestId('product-usbc-cable')).toBeVisible();
+
+    // Price search ("$25" -> Mechanical Keycap Set)
+    await checkout.searchInput.fill('$25');
+    await expect(checkout.searchResultsCount).toHaveText('1 of 6 items');
+    await expect(page.getByTestId('product-keycap-set')).toBeVisible();
+
     // Non-matching query displays empty-search state
     await checkout.searchInput.fill('nonexistent-xyz');
     await expect(checkout.searchResultsCount).toHaveText('0 of 6 items');

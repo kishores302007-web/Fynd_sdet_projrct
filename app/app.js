@@ -214,14 +214,38 @@
     return quantity <= 1 ? TRASH_ICON_SVG : '&minus;';
   }
 
+  function normalizeSearchText(value) {
+    return String(value).toLowerCase().replace(/[^a-z0-9.]+/g, '');
+  }
+
   function getFilteredProducts() {
     const query = state.searchQuery.trim().toLowerCase();
     if (!query) {
       return PRODUCTS;
     }
+
+    const tokens = query.split(/\s+/).filter(Boolean);
     return PRODUCTS.filter((product) => {
-      const haystack = `${product.name} ${product.description} ${product.category} ${product.variant}`.toLowerCase();
-      return haystack.includes(query);
+      const priceText = formatCents(product.priceCents);
+      const rawHaystack = [
+        product.name,
+        product.description,
+        product.category,
+        product.variant,
+        product.badge,
+        priceText,
+      ]
+        .join(' ')
+        .toLowerCase();
+      const compactHaystack = normalizeSearchText(rawHaystack);
+
+      return tokens.every((token) => {
+        const compactToken = normalizeSearchText(token);
+        return (
+          rawHaystack.includes(token) ||
+          (compactToken.length > 0 && compactHaystack.includes(compactToken))
+        );
+      });
     });
   }
 
@@ -855,9 +879,18 @@
     renderHistory();
   }
 
-  dom.searchInput.addEventListener('input', () => {
+  function syncSearchFromInput() {
     state.searchQuery = dom.searchInput.value;
     renderCatalog();
+  }
+
+  dom.searchInput.addEventListener('input', syncSearchFromInput);
+  dom.searchInput.addEventListener('search', syncSearchFromInput);
+  dom.searchInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dom.searchInput.value) {
+      event.preventDefault();
+      clearSearch();
+    }
   });
 
   dom.clearSearchBtn.addEventListener('click', () => {
